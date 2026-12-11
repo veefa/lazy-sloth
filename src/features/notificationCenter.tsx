@@ -1,4 +1,10 @@
-import React, { useContext, useEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { NotificationContext } from "./notificationContext";
 import { useNotificationPreferences } from "./notificationHooks";
 import {
@@ -149,13 +155,26 @@ export const NotificationProvider: React.FC<{
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [panelOpen, setPanelOpen] = useState(false);
   const [toast, setToast] = useState<NotificationItem | null>(null);
+  const [previousShowPopups, setPreviousShowPopups] =
+    useState(showPopups);
+
+  if (previousShowPopups !== showPopups) {
+    setPreviousShowPopups(showPopups);
+
+    if (!showPopups) {
+      setPanelOpen(false);
+      setToast(null);
+    }
+  }
+
+
   const triggeredRef = useRef({
     "free-space": false,
     overload: false,
     break: false,
   });
 
-  const pushNotification = (
+  const pushNotification = useCallback((
     type: NotificationType,
     title: string,
     message: string,
@@ -180,13 +199,6 @@ export const NotificationProvider: React.FC<{
 
     if (showPopups) {
       setToast(notification);
-    }
-  };
-
-  useEffect(() => {
-    if (!showPopups) {
-      setPanelOpen(false);
-      setToast(null);
     }
   }, [showPopups]);
 
@@ -255,7 +267,7 @@ export const NotificationProvider: React.FC<{
     if (!breakActive) {
       triggeredRef.current.break = false;
     }
-  }, [preferences, tasks, showPopups]);
+  }, [preferences, tasks, pushNotification]);
 
   useEffect(() => {
     if (!toast) return;
